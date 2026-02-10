@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>每日金句 · 管理后台</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #111; color: #e8e0d0; font-family: 'Noto Sans SC', sans-serif; padding: 2rem; max-width: 800px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; font-weight: 900; color: #d4a843; margin-bottom: 0.5rem; }
+  h2 { font-size: 1rem; font-weight: 700; color: #d4a843; margin: 2rem 0 1rem; border-bottom: 1px solid rgba(212,168,67,0.2); padding-bottom: 0.5rem; }
+  p.desc { font-size: 0.8rem; color: rgba(232,224,208,0.4); margin-bottom: 2rem; }
+
+  /* Auth */
+  .auth-section { margin-bottom: 2rem; }
+  .auth-section input { background: rgba(255,255,255,0.05); border: 1px solid rgba(212,168,67,0.3); color: #e8e0d0; padding: 0.5rem 0.8rem; font-size: 0.85rem; width: 300px; margin-right: 0.5rem; }
+  .auth-section button { background: #8b6914; border: 1px solid #d4a843; color: #e8e0d0; padding: 0.5rem 1.2rem; cursor: pointer; font-size: 0.85rem; }
+  .auth-section button:hover { background: #d4a843; }
+  .auth-status { font-size: 0.75rem; margin-top: 0.5rem; }
+  .auth-status.ok { color: #5a5; }
+  .auth-status.err { color: #a55; }
+
+  /* Forms */
+  label { display: block; font-size: 0.75rem; color: rgba(232,224,208,0.5); margin-bottom: 0.3rem; margin-top: 0.8rem; }
+  input, textarea, select { background: rgba(255,255,255,0.05); border: 1px solid rgba(212,168,67,0.2); color: #e8e0d0; padding: 0.5rem; font-family: inherit; font-size: 0.85rem; width: 100%; }
+  textarea { height: 80px; resize: vertical; }
+  input:focus, textarea:focus { outline: none; border-color: #d4a843; }
+
+  .row { display: flex; gap: 1rem; }
+  .row > * { flex: 1; }
+
+  .btn { background: #8b6914; border: 1px solid #d4a843; color: #e8e0d0; padding: 0.5rem 1.5rem; cursor: pointer; font-size: 0.85rem; margin-top: 1rem; display: inline-block; }
+  .btn:hover { background: #d4a843; }
+  .btn-danger { background: #5a1a1a; border-color: #a33; }
+  .btn-danger:hover { background: #a33; }
+
+  /* Import */
+  .import-area { margin-top: 1rem; }
+  .import-area textarea { height: 200px; font-size: 0.75rem; }
+
+  /* Quote list */
+  .quote-list { margin-top: 1rem; }
+  .q-item { display: flex; justify-content: space-between; align-items: flex-start; padding: 0.8rem; border-bottom: 1px solid rgba(255,255,255,0.05); gap: 1rem; }
+  .q-item:hover { background: rgba(255,255,255,0.02); }
+  .q-info { flex: 1; }
+  .q-num { color: #d4a843; font-size: 0.75rem; font-weight: 700; }
+  .q-text { font-size: 0.85rem; margin-top: 0.2rem; line-height: 1.6; }
+  .q-meta { font-size: 0.65rem; color: rgba(232,224,208,0.3); margin-top: 0.3rem; }
+  .q-actions { flex-shrink: 0; }
+  .q-actions button { background: none; border: 1px solid rgba(168,50,50,0.3); color: #a55; font-size: 0.7rem; padding: 0.2rem 0.6rem; cursor: pointer; }
+  .q-actions button:hover { background: #a33; color: #fff; border-color: #a33; }
+
+  .msg { padding: 0.5rem 0.8rem; margin: 1rem 0; font-size: 0.8rem; border-left: 3px solid; }
+  .msg.ok { border-color: #5a5; color: #5a5; background: rgba(85,170,85,0.05); }
+  .msg.err { border-color: #a55; color: #a55; background: rgba(170,85,85,0.05); }
+
+  .hidden { display: none; }
+  .tabs { display: flex; gap: 0; margin-bottom: 1.5rem; }
+  .tab { padding: 0.5rem 1.2rem; cursor: pointer; font-size: 0.8rem; border: 1px solid rgba(212,168,67,0.2); color: rgba(232,224,208,0.4); transition: all 0.2s; }
+  .tab.active { background: rgba(212,168,67,0.1); color: #d4a843; border-color: #d4a843; }
+  .tab:hover { color: #d4a843; }
+</style>
+</head>
+<body>
+
+<h1>每日金句 · 管理后台</h1>
+<p class="desc">登录后可以添加、导入、删除金句</p>
+
+<!-- LOGIN -->
+<div class="auth-section" id="authSection">
+  <input type="email" id="authEmail" placeholder="邮箱">
+  <input type="password" id="authPass" placeholder="密码" style="width:200px; margin-top:0.5rem;">
+  <button onclick="login()">登录</button>
+  <div class="auth-status" id="authStatus"></div>
+</div>
+
+<!-- MAIN (hidden until logged in) -->
+<div id="mainContent" class="hidden">
+
+  <div class="tabs">
+    <div class="tab active" data-tab="add" onclick="switchTab('add')">添加金句</div>
+    <div class="tab" data-tab="import" onclick="switchTab('import')">批量导入</div>
+    <div class="tab" data-tab="list" onclick="switchTab('list')">管理列表</div>
+  </div>
+
+  <!-- TAB: Add single -->
+  <div id="tab-add">
+    <h2>添加单条金句</h2>
+    <div class="row">
+      <div><label>编号</label><input type="number" id="addNumber" placeholder="389"></div>
+      <div><label>日期</label><input type="date" id="addDate"></div>
+      <div><label>适用范围</label><input type="text" id="addScope" value="胡逼"></div>
+    </div>
+    <label>金句正文</label>
+    <textarea id="addText" placeholder="输入金句内容..."></textarea>
+    <button class="btn" onclick="addQuote()">添加</button>
+    <div id="addMsg"></div>
+  </div>
+
+  <!-- TAB: Import -->
+  <div id="tab-import" class="hidden">
+    <h2>从微信导出HTML批量导入</h2>
+    <p class="desc" style="margin-bottom:1rem;">把微信导出HTML文件的全部内容粘贴到下面，会自动解析所有金句</p>
+    <div class="import-area">
+      <textarea id="importHtml" placeholder="粘贴微信导出的HTML内容..."></textarea>
+    </div>
+    <button class="btn" onclick="parseAndPreview()">解析预览</button>
+    <div id="importPreview"></div>
+    <div id="importMsg"></div>
+  </div>
+
+  <!-- TAB: List -->
+  <div id="tab-list" class="hidden">
+    <h2>已有金句</h2>
+    <div class="quote-list" id="quoteList">加载中...</div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+// =============================================
+// ★★★ 在这里填入你的 Supabase 配置 ★★★
+// =============================================
+const SUPABASE_URL = 'https://fhhsiujhbsavsjyjekqi.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_25e9uN_pfpLUzZEd0EJluw_EkM-ivux';
+// =============================================
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// Tab switching
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  ['add', 'import', 'list'].forEach(n => document.getElementById('tab-' + n).classList.toggle('hidden', n !== name));
+  if (name === 'list') loadList();
+}
+
+// Login
+async function login() {
+  const email = document.getElementById('authEmail').value;
+  const pass = document.getElementById('authPass').value;
+  const status = document.getElementById('authStatus');
+
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+  if (error) {
+    status.textContent = '登录失败：' + error.message;
+    status.className = 'auth-status err';
+  } else {
+    status.textContent = '✓ 已登录：' + data.user.email;
+    status.className = 'auth-status ok';
+    document.getElementById('mainContent').classList.remove('hidden');
+  }
+}
+
+// Check if already logged in
+sb.auth.getSession().then(({ data }) => {
+  if (data.session) {
+    document.getElementById('authStatus').textContent = '✓ 已登录：' + data.session.user.email;
+    document.getElementById('authStatus').className = 'auth-status ok';
+    document.getElementById('mainContent').classList.remove('hidden');
+  }
+});
+
+// Add single quote
+async function addQuote() {
+  const number = parseInt(document.getElementById('addNumber').value);
+  const text = document.getElementById('addText').value.trim();
+  const scope = document.getElementById('addScope').value.trim() || '胡逼';
+  const date = document.getElementById('addDate').value || new Date().toISOString().split('T')[0];
+
+  if (!number || !text) { showMsg('addMsg', '编号和正文不能为空', 'err'); return; }
+
+  const { error } = await sb.from('quotes').insert({ number, text, scope, date });
+  if (error) { showMsg('addMsg', '添加失败：' + error.message, 'err'); }
+  else {
+    showMsg('addMsg', '✓ 已添加 No.' + number, 'ok');
+    document.getElementById('addText').value = '';
+    document.getElementById('addNumber').value = '';
+  }
+}
+
+// Parse WeChat HTML
+function parseWechatHtml(htmlStr) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(htmlStr, 'text/html');
+  const boxes = doc.querySelectorAll('.box');
+  const results = [];
+
+  boxes.forEach(box => {
+    const txtEl = box.querySelector('.txt');
+    const timeEl = box.querySelector('.time');
+    if (!txtEl) return;
+
+    let raw = txtEl.innerHTML;
+
+    const numMatch = raw.match(/每日金句(\d+)#/);
+    const number = numMatch ? parseInt(numMatch[1]) : null;
+
+    const scopeMatch = raw.match(/适用范围[：:]\s*([^\s<]+)/);
+    const scope = scopeMatch ? scopeMatch[1].trim() : '胡逼';
+
+    let text = raw.replace(/每日金句\d+#[：:]\s*/gi, '');
+    text = text.replace(/\s*适用范围[：:][\s\S]*/gi, '');
+    text = text.replace(/<br\s*\/?>/gi, ' ');
+    text = text.replace(/<[^>]*>/g, '');
+    text = text.replace(/\s+/g, ' ').trim();
+
+    const dateStr = timeEl ? timeEl.textContent.trim().split(' ')[0] : new Date().toISOString().split('T')[0];
+
+    if (number && text) {
+      results.push({ number, text, scope, date: dateStr });
+    }
+  });
+
+  return results;
+}
+
+let pendingImport = [];
+
+function parseAndPreview() {
+  const htmlStr = document.getElementById('importHtml').value;
+  pendingImport = parseWechatHtml(htmlStr);
+  const preview = document.getElementById('importPreview');
+
+  if (pendingImport.length === 0) {
+    preview.innerHTML = '<div class="msg err">未解析到金句，请确认粘贴了正确的HTML内容</div>';
+    return;
+  }
+
+  let html = '<div class="msg ok">解析到 ' + pendingImport.length + ' 条金句</div>';
+  html += '<div class="quote-list">';
+  pendingImport.forEach(q => {
+    html += '<div class="q-item"><div class="q-info"><span class="q-num">No.' + q.number + '</span>';
+    html += '<div class="q-text">' + q.text + '</div>';
+    html += '<div class="q-meta">' + q.date + ' · ' + q.scope + '</div></div></div>';
+  });
+  html += '</div>';
+  html += '<button class="btn" onclick="doImport()" style="margin-top:1rem;">确认导入全部</button>';
+  preview.innerHTML = html;
+}
+
+async function doImport() {
+  if (pendingImport.length === 0) return;
+  const { error } = await sb.from('quotes').upsert(
+    pendingImport.map(q => ({ number: q.number, text: q.text, scope: q.scope, date: q.date, likes_count: 0 })),
+    { onConflict: 'number', ignoreDuplicates: true }
+  );
+  if (error) {
+    // If upsert doesn't work (no unique on number), try insert and skip duplicates
+    let ok = 0, fail = 0;
+    for (const q of pendingImport) {
+      const { error: e2 } = await sb.from('quotes').insert({ number: q.number, text: q.text, scope: q.scope, date: q.date, likes_count: 0 });
+      if (e2) fail++; else ok++;
+    }
+    showMsg('importMsg', '导入完成：成功 ' + ok + '，跳过 ' + fail, ok > 0 ? 'ok' : 'err');
+  } else {
+    showMsg('importMsg', '✓ 成功导入 ' + pendingImport.length + ' 条金句', 'ok');
+  }
+  pendingImport = [];
+}
+
+// Load list
+async function loadList() {
+  const list = document.getElementById('quoteList');
+  const { data, error } = await sb.from('quotes').select('*').order('number', { ascending: false });
+  if (error) { list.innerHTML = '<div class="msg err">加载失败</div>'; return; }
+  if (!data.length) { list.innerHTML = '<div class="msg">暂无金句</div>'; return; }
+
+  list.innerHTML = data.map(q =>
+    '<div class="q-item">' +
+      '<div class="q-info">' +
+        '<span class="q-num">No.' + q.number + '</span>' +
+        '<div class="q-text">' + q.text + '</div>' +
+        '<div class="q-meta">' + q.date + ' · ' + q.scope + ' · ❤ ' + (q.likes_count || 0) + '</div>' +
+      '</div>' +
+      '<div class="q-actions"><button onclick="delQuote(' + q.id + ', this)">删除</button></div>' +
+    '</div>'
+  ).join('');
+}
+
+async function delQuote(id, btn) {
+  if (!confirm('确定删除这条金句？')) return;
+  const { error } = await sb.from('quotes').delete().eq('id', id);
+  if (!error) btn.closest('.q-item').remove();
+}
+
+function showMsg(elId, text, type) {
+  document.getElementById(elId).innerHTML = '<div class="msg ' + type + '">' + text + '</div>';
+}
+</script>
+</body>
+</html>
