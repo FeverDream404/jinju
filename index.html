@@ -292,7 +292,7 @@
   <section class="hero">
     <div class="hero-deco-line"></div>
     <h1 class="hero-title">每日金句</h1>
-    <p class="hero-sub">朋友圈 · 隔三岔五 · SINCE 2018</p>
+    <p class="hero-sub">朋友圈 · 隔三岔五 · SINCE 2023</p>
     <p class="hero-count" id="hero-count"></p>
     <div class="hero-diamond"><svg viewBox="0 0 20 20" fill="none"><rect x="6" y="6" width="8" height="8" transform="rotate(45 10 10)" stroke="var(--gold1)" stroke-width="0.8" stroke-opacity="0.5"/><rect x="8" y="8" width="4" height="4" transform="rotate(45 10 10)" fill="var(--gold1)" fill-opacity="0.3"/></svg></div>
   </section>
@@ -308,7 +308,7 @@
   </section>
 
   <div class="footer">
-    <div class="footer-title">每日金句</div>
+    <div class="footer-title">每日金句 — DAILY GILDED WORDS</div>
     <div class="footer-note">微信朋友圈持续更新中</div>
     <div class="footer-ornament"><div class="fo-line"></div><div class="fo-diamond"></div><div class="fo-line"></div><div class="fo-diamond"></div><div class="fo-line"></div></div>
   </div>
@@ -325,7 +325,7 @@ const SUPABASE_URL = 'https://fhhsiujhbsavsjyjekqi.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_25e9uN_pfpLUzZEd0EJluw_EkM-ivux';
 // =============================================
 
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // Visitor ID — 匿名用户标识，存在 localStorage
 function getVisitorId() {
@@ -347,7 +347,7 @@ toggleBtn.addEventListener('click', () => { setTheme(html.getAttribute('data-the
 
 // ===== LOAD QUOTES =====
 async function loadQuotes() {
-  const { data: quotes, error } = await supabase
+  const { data: quotes, error } = await sb
     .from('quotes')
     .select('*')
     .order('number', { ascending: false });
@@ -355,7 +355,7 @@ async function loadQuotes() {
   if (error) { console.error(error); document.getElementById('quotes-stream').innerHTML = '<div class="loading">加载失败，请刷新</div>'; return; }
 
   // Get visitor's likes
-  const { data: myLikes } = await supabase.from('likes').select('quote_id').eq('visitor_id', VISITOR);
+  const { data: myLikes } = await sb.from('likes').select('quote_id').eq('visitor_id', VISITOR);
   const likedSet = new Set((myLikes || []).map(l => l.quote_id));
 
   renderQuotes(quotes, likedSet);
@@ -417,15 +417,15 @@ function renderQuotes(quotes, likedSet) {
 
       if (btn.classList.contains('liked')) {
         // Unlike
-        await supabase.from('likes').delete().eq('quote_id', qid).eq('visitor_id', VISITOR);
-        await supabase.from('quotes').update({ likes_count: Math.max(0, parseInt(countEl.textContent) - 1) }).eq('id', qid);
+        await sb.from('likes').delete().eq('quote_id', qid).eq('visitor_id', VISITOR);
+        await sb.from('quotes').update({ likes_count: Math.max(0, parseInt(countEl.textContent) - 1) }).eq('id', qid);
         btn.classList.remove('liked');
         countEl.textContent = Math.max(0, parseInt(countEl.textContent) - 1);
       } else {
         // Like
-        const { error } = await supabase.from('likes').insert({ quote_id: qid, visitor_id: VISITOR });
+        const { error } = await sb.from('likes').insert({ quote_id: qid, visitor_id: VISITOR });
         if (!error) {
-          await supabase.from('quotes').update({ likes_count: parseInt(countEl.textContent) + 1 }).eq('id', qid);
+          await sb.from('quotes').update({ likes_count: parseInt(countEl.textContent) + 1 }).eq('id', qid);
           btn.classList.add('liked');
           countEl.textContent = parseInt(countEl.textContent) + 1;
         }
@@ -459,7 +459,7 @@ function renderQuotes(quotes, likedSet) {
       if (!content) return;
 
       btn.textContent = '...';
-      const { error } = await supabase.from('comments').insert({ quote_id: qid, nickname: nick, content: content });
+      const { error } = await sb.from('comments').insert({ quote_id: qid, nickname: nick, content: content });
       btn.textContent = '发送';
       if (!error) {
         panel.querySelector('.content-input').value = '';
@@ -471,7 +471,7 @@ function renderQuotes(quotes, likedSet) {
 
 async function loadComments(qid) {
   const list = document.getElementById('cl-' + qid);
-  const { data, error } = await supabase
+  const { data, error } = await sb
     .from('comments')
     .select('*')
     .eq('quote_id', qid)
